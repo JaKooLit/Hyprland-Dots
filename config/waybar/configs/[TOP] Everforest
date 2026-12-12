@@ -24,7 +24,7 @@
 
 "modules-left": [
   "custom/arch",
-	"custom/separator#blank_2", 
+	"custom/separator#blank_2",
 	"hyprland/workspaces#rw",
 	"custom/separator#blank_2",
 //	"mpris",
@@ -135,7 +135,7 @@
 		"/sys/class/thermal/thermal_zone0/temp"
 	],
 	//"thermal-zone": 0,
-	"critical-threshold": 82,
+	"critical-threshold": 90,
 	"format-critical": "Temp {icon}  {temperatureC}°C",
 	"format": "Temp {icon}  {temperatureC}°C",
 	"format-icons": [
@@ -144,4 +144,3 @@
 	"on-click-right": "kitty --title nvtop sh -c 'nvtop'"
 },
 }
-

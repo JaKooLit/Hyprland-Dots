@@ -131,7 +131,7 @@
 		"/sys/class/thermal/thermal_zone0/temp"
 	],
 	//"thermal-zone": 0,
-	"critical-threshold": 82,
+	"critical-threshold": 90,
 	"format-critical": "Temp {icon}  {temperatureC}°C",
 	"format": "Temp {icon}  {temperatureC}°C",
 	"format-icons": [
@@ -140,4 +140,3 @@
 	"on-click-right": "kitty --title nvtop sh -c 'nvtop'"
 },
 }
-

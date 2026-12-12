@@ -1,0 +1,193 @@
+/* ---- 💫 https://github.com/JaKooLit 💫 ---- */
+/* -- designed by https://github.com/DevNChill */
+// ### Everforest ### //
+
+{
+"include": [
+  "$HOME/.config/waybar/Modules",
+  "$HOME/.config/waybar/ModulesWorkspaces",
+  "$HOME/.config/waybar/ModulesCustom",
+  "$HOME/.config/waybar/ModulesGroups",
+  "$HOME/.config/waybar/UserModules",
+  ],
+"layer": "top",
+//"mode": "dock",
+"exclusive": true,
+"passthrough": false,
+"position": "top",
+//"spacing": 6,
+"fixed-center": true,
+"ipc": true,
+//"margin-top": 3,
+//"margin-left": 8,
+//"margin-right": 8,
+
+"modules-left": [
+  "custom/arch",
+	"hyprland/workspaces#rw",
+	"mpris"
+	],
+"modules-center": [
+	"hyprland/window"
+	],
+"modules-right": [
+	"cpu#forest",
+	"group/temperature",
+	"custom/memory",
+	"disk#forest",
+	"group/audio",
+	"battery#forest",
+	"clock#forest",
+	"group/notify",
+	"tray"
+	],
+
+// Additional / Edited Waybar Modules //
+"custom/arch": {
+      "format":"  ",
+      "tooltip": false,
+      "on-click": "rofi -show drun"
+},
+"clock#forest": {
+      "format": "{:%d.%m.%Y %H:%M}",
+      "tooltip-format": "<span color='#D3C6AA' size='larger'>{:%Y %B}</span>\n<tt>{calendar}</tt>",
+      "calendar-weeks-pos": "right",
+      "today-format": "<span color='#E67E80' weight='ultrabold'>{}</span>",
+      "format-calendar": "<span color='#D3C6AA' weight='normal'>{}</span>",
+      "format-calendar-weeks": "<span color='#7FBBB3'><b>W{:%V}</b></span>",
+      "format-calendar-weekdays": "<span color='#A7C080'><b>{}</b></span>",
+      "on-scroll": {
+                  "calendar": 1
+                   }
+},
+"battery#forest": {
+	//"interval": 5,
+	"align": 0,
+	"rotate": 0,
+	//"bat": "BAT1",
+	//"adapter": "ACAD",
+	"full-at": 100,
+	"design-capacity": false,
+	"states": {
+		"good": 95,
+		"warning": 30,
+		"critical": 15
+	},
+	"format": "{icon}  {capacity}%",
+	"format-charging": " {capacity}%",
+	"format-plugged": "󱘖 {capacity}%",
+	"format-alt-click": "click",
+	"format-full": "{icon} Full",
+	"format-alt": "{icon} {time}",
+	"format-icons": [
+		"󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"
+	],
+	"format-time": "{H}h {M}min",
+	"tooltip": true,
+	"tooltip-format": "{timeTo} {power}w",
+	"on-click-middle": "$HOME/.config/hypr/scripts/ChangeBlur.sh",
+	"on-click-right": "$HOME/.config/hypr/scripts/Wlogout.sh"
+},
+
+"mpris": {
+  "format": "{player_icon} {dynamic}",
+  "format-paused": "{status_icon} <i>{dynamic}</i>",
+  "player-icons": {
+		"default": "▶",
+		"kdeconnect": "🎵",
+		"cmus": "[🎵]",
+  },
+	"on-click-middle": "playerctl next",
+	"on-click": "playerctl play-pause",
+	"on-click-right": "playerctl previous",
+  "album-len": 0,
+  "dynamic-len": 40,
+  "dynamic-order": ["artist", "title"],
+  "status-icons": {
+		"paused": "⏸"
+  }
+},
+
+"cpu#forest": {
+	"format": "{icon0}{icon1}{icon2}{icon3} {usage:>2}% 󰍛",
+	"interval": 1,
+	"min-length": 5,
+	"format-alt-click": "click",
+	"format-alt": "Cpu  󰍛  {usage}%",
+	"format-icons": [
+		"▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"
+	],
+	"on-click-right": "gnome-system-monitor",
+	"critical-threshold": 90,
+	"tooltip": false,
+},
+
+"disk#forest": {
+	"interval": 30,
+	//"format": "Disk    󰋊",
+	"path": "/",
+	"unit": "GB",
+	//"format-alt-click": "click",
+	"format": "󰋊  {specific_free:0.2f} GB",
+  "on-click-right": "baobab",
+//	"tooltip": true,
+//	"tooltip-format": "Disk    {used} used out of {total} on {path} ({percentage_used}%)",
+},
+
+"memory#forest": {
+	"interval": 10,
+	"format": "󰾆  {used:0.1f}G",
+	"format-alt": " {percentage}%    󰾆",
+	"format-alt-click": "click",
+	"tooltip": true,
+	"tooltip-format": "Ram    {used:0.1f}G/{total:0.1f}G",
+	"on-click-right": "kitty --title btop sh -c 'btop'"
+},
+
+"custom/memory": {
+    "interval": 10,
+    "format": " 󰾆  {}G ",
+    "exec": "awk '/^MemTotal:/ {t=$2} /^MemFree:/ {f=$2} /^Buffers:/ {b=$2} /^Cached:/ {c=$2} /^SReclaimable:/ {sr=$2} /^Shmem:/ {sh=$2} END {printf \"%.1f\\n\", (t - f - b - c - sr + sh) / 1024 / 1024}' /proc/meminfo"
+},
+
+"temperature#forest": {
+	"interval": 10,
+	"tooltip": true,
+	"hwmon-path": [
+		"/sys/class/hwmon/hwmon1/temp1_input",
+		"/sys/class/thermal/thermal_zone0/temp"
+	],
+	//"thermal-zone": 0,
+	"critical-threshold": 90,
+	"format-critical": "Temp {icon}  {temperatureC}°C",
+	"format": "{icon}  {temperatureC}°C",
+	"format-icons": [
+		" 󰈸"
+	],
+	"on-click-right": "kitty --title nvtop sh -c 'nvtop'"
+},
+
+"custom/rpm": {
+	"format": "{}",
+	"exec": "sensors | awk '/fan1:/ {print $2,$3}'",
+	"interval": 1,
+	"tooltip": false,
+},
+
+"group/temperature": {
+	"orientation": "inherit",
+	"drawer": {
+		"transition-duration": 500,
+		"children-class": "temperature-forest",
+		"transition-left-to-right": true	
+	},
+	"modules": [
+		"temperature#forest",
+		"custom/rpm"
+	]
+},
+
+"hyprland/window": {
+    "separate-outputs": true
+}
+}

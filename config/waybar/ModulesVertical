@@ -13,7 +13,7 @@
 		"/sys/class/thermal/thermal_zone0/temp"
 	],
 	//"thermal-zone": 0,
-	"critical-threshold": 80,
+	"critical-threshold": 90,
 	"format-critical": "{icon}\n{temperatureC}°C",
 	"format": " {icon}",
 	"format-icons": [

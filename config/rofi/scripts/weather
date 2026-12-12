@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# Define your city or leave empty for auto-location
+
+CITY="Praha,Brevnov"
+DATA=$(curl -s "wttr.in/${CITY}?format=j1")
+
+get_weather() {
+    local day=$1
+    local label=$2
+    echo "$DATA" | jq -r --arg lbl "$label" --argjson d "$day" \
+        '.weather[$d] | "\($lbl): " + .avgtempC + "°C, " + .hourly[4].weatherDesc[0].value'
+}
+
+# Output the 3 lines for Rofi
+get_weather 0 "Today   "
+get_weather 1 "Tomorrow"
+get_weather 2 "DayAfter"
+

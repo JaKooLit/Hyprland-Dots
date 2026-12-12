@@ -109,14 +109,14 @@ window#waybar.hidden {
 }
 
 #workspaces button.urgent {
-  background-color: @red; /* Keeps the original color */
-  color: @white; /* Sets text color to white for better contrast */
-  border: 2px solid @red; /* Adds a border with the same color */
-  box-shadow: 0 0 10px @red; /* Adds a glow effect */
-  font-weight: bold; /* Makes text bold for more emphasis */
+  background-color: @red;
+  color: @white;
+  border: 2px solid @red;
+  box-shadow: 0 0 10px @red;
+  font-weight: bold;
   transition:
     background-color 0.3s,
-    box-shadow 0.3s; /* Smooth transition for hover effect */
+    box-shadow 0.3s;
 }
 
 #cpu {
@@ -317,7 +317,7 @@ window#waybar.hidden {
 #custom-weather.clearNight,
 #custom-weather.cloudyFoggyDay,
 #custom-weather.cloudyFoggyNight,
-#custom-weather.default, 
+#custom-weather.default,
 #custom-weather.rainyDay,
 #custom-weather.rainyNight,
 #custom-weather.severe,

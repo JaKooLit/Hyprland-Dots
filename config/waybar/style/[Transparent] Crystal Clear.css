@@ -5,30 +5,30 @@
 *{
 	font-family: "JetBrainsMono Nerd Font";
 	font-weight: bold;
-	min-height: 0;	
+	min-height: 0;
 	/* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
 	font-size: 97%;
 	font-feature-settings: '"zero", "ss01", "ss02", "ss03", "ss04", "ss05", "cv31"';
 }
-	
+
 window#waybar {
 	background:transparent;
 	border-radius: 1px;
 	color: whitesmoke;
 }
-	
+
 window#waybar.hidden {
 	opacity: 0.5;
 }
 
-window#waybar.empty	
+window#waybar.empty
 window#waybar.empty #window {
    padding: 0px;
    border: 0px;
    background-color: transparent;
 }
 
-#taskbar button,	   
+#taskbar button,
 #workspaces button {
 	color: #6E6A86;
    	box-shadow: none;
@@ -40,34 +40,34 @@ window#waybar.empty #window {
    	animation: gradient_f 20s ease-in infinite;
    	transition: all 0.5s cubic-bezier(.55,-0.68,.48,1.682);
 }
-   
+
 #workspaces button.active {
 	color: whitesmoke;
-   	border-radius: 15px 15px 15px 15px;
+   	/* border-radius: 15px 15px 15px 15px;
    	padding-left: 8px;
-   	padding-right: 8px;
-   	animation: gradient_f 20s ease-in infinite;
-   	transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682);
+   	padding-right: 8px; */
+   	/* animation: gradient_f 20s ease-in infinite;
+   	transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682); */
 }
-  
+
 #workspaces button.focused {
 	color: #d8dee9;
 }
-   
+
 #workspaces button.urgent {
 	color: #11111b;
 	border-radius: 10px;
 }
-	   
+
 #workspaces button:hover {
-	color: whitesmoke;
+	/* color: whitesmoke;
     border-radius: 15px;
  	padding-left: 2px;
     padding-right: 2px;
     animation: gradient_f 20s ease-in infinite;
-    transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682);
+    transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682); */
 }
-	
+
 #backlight,
 #battery,
 #bluetooth,
@@ -118,7 +118,7 @@ window#waybar.empty #window {
 #custom-weather.clearNight,
 #custom-weather.cloudyFoggyDay,
 #custom-weather.cloudyFoggyNight,
-#custom-weather.default 
+#custom-weather.default
 #custom-weather.rainyDay,
 #custom-weather.rainyNight,
 #custom-weather.severe,
@@ -130,11 +130,11 @@ window#waybar.empty #window {
 	padding-right: 6px;
 	padding-left: 6px;
 }
-	 
+
 #temperature.critical {
 	background-color: #ff0000;
 }
-   
+
 @keyframes blink {
 	to {
 	color: #000000;
@@ -154,7 +154,7 @@ window#waybar.empty #window {
     animation: gradient_f 20s ease-in infinite;
     transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682);
 }
-   
+
 #taskbar button.active {
 	background-color: #7f849c;
     padding-left: 12px;
@@ -162,7 +162,7 @@ window#waybar.empty #window {
     animation: gradient_f 20s ease-in infinite;
     transition: all 0.3s cubic-bezier(.55,-0.68,.48,1.682);
 }
-	   
+
 #battery.critical:not(.charging) {
 	color: #f53c3c;
 	animation-name: blink;
@@ -184,17 +184,15 @@ window#waybar.empty #window {
 
 #backlight-slider trough,
 #pulseaudio-slider trough {
-	min-width: 80px;  
-	min-height: 10px; 
+	min-width: 80px;
+	min-height: 10px;
 	border-radius: 5px;
 	background-color: black;
 }
 
 #backlight-slider highlight,
 #pulseaudio-slider highlight {
-	min-height: 10px; 
+	min-height: 10px;
 	border-radius: 5px;
 	background-color: wheat;
 }
-	
-	

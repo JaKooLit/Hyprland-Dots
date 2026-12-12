@@ -10,7 +10,8 @@ configuration {
     display-run:                "  term";
     display-filebrowser:        "  files";
     display-window:             "  window";
-	drun-display-format:        "{name}";
+    display-weather:			"☁︎  info";
+    drun-display-format:        "{name}";
 	hover-select:               true;
 	me-select-entry:            "MouseSecondary";
     me-accept-entry:            "MousePrimary";
@@ -217,7 +218,11 @@ element-text {
     cursor:                      inherit;
     vertical-align:              0.5;
     horizontal-align:            0.0;
+}
 
+element weather {
+	columns: 1;
+	lines: 6;
 }
 
 /* ---- Message ---- */

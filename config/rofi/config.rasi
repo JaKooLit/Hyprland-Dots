@@ -21,3 +21,18 @@
 
 
 @theme "~/.config/rofi/themes/KooL_style-4.rasi"
+@theme "~/.config/rofi/themes/KooL_style-4.rasi"
+@theme "~/.config/rofi/themes/KooL_LonerOrZ.rasi"
+@theme "~/.config/rofi/themes/KooL_style-1.rasi"
+@theme "~/.config/rofi/themes/KooL_style-2-Dark.rasi"
+@theme "~/.config/rofi/themes/KooL_style-1.rasi"
+@theme "~/.config/rofi/themes/KooL_style-2-Dark.rasi"
+@theme "~/.config/rofi/themes/KooL_style-2-Light.rasi"
+@theme "~/.config/rofi/themes/KooL_style-3-FullScreen-v1.rasi"
+@theme "~/.config/rofi/themes/KooL_style-3-Fullscreen-v2.rasi"
+@theme "~/.config/rofi/themes/KooL_style-4.rasi"
+@theme "~/.config/rofi/themes/KooL_style-5.rasi"
+@theme "~/.config/rofi/themes/KooL_style-6.rasi"
+@theme "~/.config/rofi/config-weather.rasi"
+@theme "~/.config/rofi/themes/KooL_style-7.rasi"
+@theme "~/.config/rofi/themes/KooL_style-6.rasi"

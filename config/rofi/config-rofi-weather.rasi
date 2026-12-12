@@ -1,0 +1,4 @@
+weather {
+	columns: 1;
+	lines: 6;	
+}
