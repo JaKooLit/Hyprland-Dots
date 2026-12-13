@@ -47,65 +47,97 @@ copy_phase1() {
 
 copy_waybar() {
   local log="$1"
-  local DIRW="waybar"
-  local DIRPATHw="$HOME/.config/$DIRW"
-  if [ -d "$DIRPATHw" ]; then
+  local source="config/waybar"
+  local destination="$HOME/.config/waybar"
+  local entry link answer directory path name old_root target relative backup previous_entry
+
+  for entry in config style.css; do
+    if [[ ! -L "$source/$entry" || ! -f "$source/$entry" ]]; then
+      printf '%s Waybar default %s has no valid target.\n' "$ERROR" "$source/$entry" | tee -a "$log" >&2
+      return 1
+    fi
+    link=$(readlink -- "$source/$entry")
+    if [[ "$link" = /* ]]; then
+      printf '%s Waybar default %s must have a relative target.\n' "$ERROR" "$source/$entry" | tee -a "$log" >&2
+      return 1
+    fi
+  done
+
+  if [[ -d "$destination" ]]; then
     while true; do
-      echo -n "${CAT:-[ACTION]} Do you want to replace ${YELLOW:-}$DIRW${RESET:-} config? (y/n): "
-      read DIR1_CHOICE
-      case "$DIR1_CHOICE" in
-      [Yy]*)
-        BACKUP_DIR=$(get_backup_dirname)
-        cp -r "$DIRPATHw" "$DIRPATHw-backup-$BACKUP_DIR" 2>&1 | tee -a "$log"
-        echo -e "${NOTE:-[NOTE]} - Backed up $DIRW to $DIRPATHw-backup-$BACKUP_DIR." 2>&1 | tee -a "$log"
-        rm -rf "$DIRPATHw" 2>&1 | tee -a "$log"
-        cp -r "config/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
-        for file in "config" "style.css"; do
-          symlink="$DIRPATHw-backup-$BACKUP_DIR/$file"
-          target_file="$DIRPATHw/$file"
-          if [ -L "$symlink" ]; then
-            symlink_target=$(readlink "$symlink")
-            if [ -f "$symlink_target" ]; then
-              rm -f "$target_file" && cp -f "$symlink_target" "$target_file"
+      read -r -p "$CAT Do you want to replace Waybar config files? (y/n): " answer || return 1
+      case "$answer" in
+        [Yy]*) break ;;
+        [Nn]*)
+          for entry in config style.css; do
+            [[ -f "$destination/$entry" ]] && continue
+            if [[ "$entry" = config && -f "$destination/config.jsonc" ]]; then
+              ln -sfnT -- config.jsonc "$destination/config"
+              continue
             fi
-          fi
-        done
-        for dir in "$DIRPATHw-backup-$BACKUP_DIR/configs"/*; do
-          [ -e "$dir" ] || continue
-          if [ -d "$dir" ]; then
-            target_dir="$HOME/.config/waybar/configs/$(basename "$dir")"
-            [ -d "$target_dir" ] || cp -r "$dir" "$HOME/.config/waybar/configs/"
-          fi
-        done
-        for file in "$DIRPATHw-backup-$BACKUP_DIR/configs"/*; do
-          [ -e "$file" ] || continue
-          target_file="$HOME/.config/waybar/configs/$(basename "$file")"
-          [ -e "$target_file" ] || cp "$file" "$HOME/.config/waybar/configs/"
-        done || true
-        for file in "$DIRPATHw-backup-$BACKUP_DIR/style"/*; do
-          [ -e "$file" ] || continue
-          if [ -d "$file" ]; then
-            target_dir="$HOME/.config/waybar/style/$(basename "$file")"
-            [ -d "$target_dir" ] || cp -r "$file" "$HOME/.config/waybar/style/"
-          else
-            target_file="$HOME/.config/waybar/style/$(basename "$file")"
-            [ -e "$target_file" ] || cp "$file" "$HOME/.config/waybar/style/"
-          fi
-        done || true
-        BACKUP_FILEw="$DIRPATHw-backup-$BACKUP_DIR/UserModules"
-        [ -f "$BACKUP_FILEw" ] && cp -f "$BACKUP_FILEw" "$DIRPATHw/UserModules"
-        break
-        ;;
-      [Nn]*)
-        echo -e "${NOTE:-[NOTE]} - Skipping ${YELLOW:-}$DIRW${RESET:-} config replacement." 2>&1 | tee -a "$log"
-        break
-        ;;
-      *) echo -e "${WARN:-[WARN]} - Invalid choice. Please enter Y or N." ;;
+            link=$(readlink -- "$source/$entry")
+            if [[ ! -f "$destination/$link" ]]; then
+              mkdir -p -- "$(dirname -- "$destination/$link")"
+              cp -p --remove-destination -- "$source/$link" "$destination/$link"
+            fi
+            ln -sfnT -- "$link" "$destination/$entry"
+            printf '%s Restored the default target for Waybar %s.\n' "$WARN" "$entry" | tee -a "$log"
+          done
+          return 0
+          ;;
+        *) printf '%s Enter y or n.\n' "$WARN" ;;
       esac
     done
-  else
-    cp -r "config/$DIRW" "$DIRPATHw" 2>&1 | tee -a "$log"
-    echo -e "${OK:-[OK]} - Copy completed for ${YELLOW:-}$DIRW${RESET:-}" 2>&1 | tee -a "$log"
+
+    for directory in configs style; do
+      for path in "$destination/$directory/"*; do
+        [[ -e "$path" ]] || continue
+        name=${path##*/}
+        if [[ ! -e "$source/$directory/$name" && ! -L "$source/$directory/$name" ]]; then
+          cp -a -- "$path" "$source/$directory/"
+        fi
+      done
+    done
+    if [[ -f "$destination/UserModules" ]]; then
+      cp -p -- "$destination/UserModules" "$source/UserModules"
+    fi
+
+    old_root=$(realpath -e -- "$destination")
+    for entry in config style.css; do
+      previous_entry="$destination/$entry"
+      if [[ "$entry" = config && ! -f "$previous_entry" && -f "$destination/config.jsonc" ]]; then
+        cp -p --remove-destination -- "$destination/config.jsonc" "$source/config.jsonc"
+        ln -sfnT -- config.jsonc "$source/config"
+        continue
+      fi
+      [[ -f "$previous_entry" ]] || continue
+      target=$(realpath -e -- "$previous_entry")
+      if [[ ! -L "$previous_entry" ]]; then
+        cp -p --remove-destination -- "$target" "$source/$entry"
+      elif [[ "$target" != "$old_root/"* ]]; then
+        link=$(readlink -- "$previous_entry")
+        ln -sfnT -- "$link" "$source/$entry"
+      else
+        relative=${target#"$old_root"/}
+        if [[ "$relative" = config || "$relative" = style.css ]]; then
+          cp -p --remove-destination -- "$target" "$source/$entry"
+        else
+          mkdir -p -- "$(dirname -- "$source/$relative")"
+          cp -p --remove-destination -- "$target" "$source/$relative"
+          ln -sfnT -- "$relative" "$source/$entry"
+        fi
+      fi
+    done
+
+    backup="$destination-backup-$(get_backup_dirname)"
+    mv -T -- "$destination" "$backup" 2>&1 | tee -a "$log"
+    printf '%s Backed up Waybar to %s.\n' "$NOTE" "$backup" | tee -a "$log"
+  fi
+
+  cp -a -- "$source" "$destination" 2>&1 | tee -a "$log"
+  if [[ ! -f "$destination/config" || ! -f "$destination/style.css" ]]; then
+    printf '%s Installed Waybar config or style has no valid target.\n' "$ERROR" | tee -a "$log" >&2
+    return 1
   fi
 }
 
@@ -129,73 +161,25 @@ copy_phase2() {
   install_terminal_configs "$log"
 }
 
-# Restore Animations and Monitor Profiles plus key hypr files from backup
+# Retain compatible assets from the backup created by this run.
 restore_hypr_assets() {
   local log="$1"
   local express_mode="$2"
+  local hypr_dir="$HOME/.config/hypr"
+  local backup="$hypr_dir-backup-$(get_backup_dirname)"
+  local asset
 
-  local HYPR_DIR="$HOME/.config/hypr"
-  local BACKUP_DIR
-  BACKUP_DIR=$(get_backup_dirname)
-  local BACKUP_HYPR_PATH="$HYPR_DIR-backup-$BACKUP_DIR"
+  [[ -d "$backup" ]] || return 0
+  if [[ -f "$backup/.initial_startup_done" && -f "$backup/hyprland.lua" ]]; then
+    cp -p -- "$backup/.initial_startup_done" "$hypr_dir/" 2>&1 | tee -a "$log"
+  fi
+  [[ "$express_mode" -eq 0 ]] || return 0
 
-  if [ -d "$BACKUP_HYPR_PATH" ]; then
-    if [ "$express_mode" -eq 1 ]; then
-      echo "${NOTE:-[NOTE]} Express mode: skipping automatic restoration of animations and monitor profiles." 2>&1 | tee -a "$log"
-      return
+  for asset in animations wallpaper_effects; do
+    if [[ -d "$backup/$asset" ]]; then
+      cp -a -- "$backup/$asset/." "$hypr_dir/$asset/" 2>&1 | tee -a "$log"
     fi
-
-    echo -e "\n${NOTE:-[NOTE]} Restoring ${SKY_BLUE:-}Animations & Monitor Profiles${RESET:-} into ${YELLOW:-}$HYPR_DIR${RESET:-}..."
-
-    local DIR_B=("Monitor_Profiles" "animations" "wallpaper_effects")
-    for DIR_RESTORE in "${DIR_B[@]}"; do
-      local BACKUP_SUBDIR="$BACKUP_HYPR_PATH/$DIR_RESTORE"
-      if [ -d "$BACKUP_SUBDIR" ]; then
-        cp -r "$BACKUP_SUBDIR" "$HYPR_DIR/" 2>&1 | tee -a "$log"
-        echo "${OK:-[OK]} - Restored directory: ${MAGENTA:-}$DIR_RESTORE${RESET:-}" 2>&1 | tee -a "$log"
-      fi
-    done
-
-    local FILE_B=("monitors.conf" "workspaces.conf")
-    for FILE_RESTORE in "${FILE_B[@]}"; do
-      local BACKUP_FILE="$BACKUP_HYPR_PATH/$FILE_RESTORE"
-      if [ -f "$BACKUP_FILE" ]; then
-        cp "$BACKUP_FILE" "$HYPR_DIR/$FILE_RESTORE" 2>&1 | tee -a "$log"
-        echo "${OK:-[OK]} - Restored file: ${MAGENTA:-}$FILE_RESTORE${RESET:-}" 2>&1 | tee -a "$log"
-      fi
-    done
-  fi
-}
-
-# Helper to extract overlay additions/disables from previous user file vs base
-compose_overlay_from_backup() {
-  local type="$1" # startup|windowrules
-  local base_file="$2"
-  local old_user_file="$3"
-  local new_user_file="$4"
-  local disable_file="$5"
-
-  mkdir -p "$(dirname "$new_user_file")"
-  : >"$new_user_file"
-  : >"$disable_file"
-
-  if [ "$type" = "startup" ]; then
-    grep -E '^\s*exec-once\s*=' "$old_user_file" | sed -E 's/^\s+//;s/\s+$//' | sort -u >"$old_user_file.tmp.exec"
-    grep -E '^\s*exec-once\s*=' "$base_file" | sed -E 's/^\s+//;s/\s+$//' | sort -u >"$base_file.tmp.exec"
-    comm -23 "$old_user_file.tmp.exec" "$base_file.tmp.exec" >"$new_user_file"
-    grep -E '^\s*#\s*exec-once\s*=' "$old_user_file" |
-      sed -E 's/^\s*#\s*exec-once\s*=\s*//' |
-      sed -E 's/^\s+//;s/\s+$//' |
-      grep -Ev '^\$scriptsDir/KeybindsLayoutInit\.sh$' |
-      sort -u >"$disable_file"
-    rm -f "$old_user_file.tmp.exec" "$base_file.tmp.exec"
-  elif [ "$type" = "windowrules" ]; then
-    grep -E '^(windowrule|layerrule)\s*=' "$old_user_file" | sed -E 's/^\s+//;s/\s+$//' | sort -u >"$old_user_file.tmp.rules"
-    grep -E '^(windowrule|layerrule)\s*=' "$base_file" | sed -E 's/^\s+//;s/\s+$//' | sort -u >"$base_file.tmp.rules"
-    comm -23 "$old_user_file.tmp.rules" "$base_file.tmp.rules" >"$new_user_file"
-    grep -E '^\s*#\s*(windowrule|layerrule)\s*=' "$old_user_file" | sed -E 's/^\s*#\s*//' | sed -E 's/^\s+//;s/\s+$//' | sort -u >"$disable_file"
-    rm -f "$old_user_file.tmp.rules" "$base_file.tmp.rules"
-  fi
+  done
 }
 
 cleanup_duplicate_userconfigs() {
@@ -331,113 +315,21 @@ cleanup_duplicate_userconfigs() {
 restore_user_configs() {
   local log="$1"
   local express_mode="$2"
-  local old_version="$3"
+  local hypr_dir="$HOME/.config/hypr"
+  local backup="$hypr_dir-backup-$(get_backup_dirname)"
+  local answer
 
-  local DIRPATH="$HOME/.config/hypr"
-  local BACKUP_DIR
-  BACKUP_DIR=$(get_backup_dirname)
-  local BACKUP_DIR_PATH="$DIRPATH-backup-$BACKUP_DIR/UserConfigs"
-
-  if [ -z "$BACKUP_DIR" ]; then
-    echo "${ERROR:-[ERROR]} - Backup directory name is empty. Exiting." 2>&1 | tee -a "$log"
-    exit 1
+  [[ -d "$backup" ]] || return 0
+  if [[ -f "$backup/hyprland.conf" && ! -f "$backup/hyprland.lua" ]]; then
+    printf '%s Legacy Hyprlang configuration is available at %s. See README.md for manual migration.\n' "$WARN" "$backup" | tee -a "$log"
+    return 0
   fi
 
-  # In express mode we still want to run the de-dupe logic, but we skip
-  # the interactive restoration prompts so the workflow stays non-blocking.
-  local SKIP_RESTORE_PROMPTS=0
-  if [ -d "$BACKUP_DIR_PATH" ] && [ "$express_mode" -eq 1 ]; then
-    echo "${NOTE:-[NOTE]} Express mode: skipping UserConfigs restoration prompts." 2>&1 | tee -a "$log"
-    SKIP_RESTORE_PROMPTS=1
-  fi
-
-  if [ -d "$BACKUP_DIR_PATH" ] && [ "$SKIP_RESTORE_PROMPTS" -eq 0 ]; then
-    local VERSION_FILE
-    VERSION_FILE=$(find "$DIRPATH" -maxdepth 1 -name "v*.*.*" | head -n 1)
-    local CURRENT_VERSION="999.9.9"
-    if [ -n "$old_version" ]; then
-      CURRENT_VERSION="$old_version"
-    fi
-
-    local TARGET_VERSION="2.3.19"
-
-    echo -e "${NOTE:-[NOTE]} Restoring previous ${MAGENTA:-}User-Configs${RESET:-}... " 2>&1 | tee -a "$log"
-    printf "${WARNING:-}\\
-    █▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█\\n\\
-            NOTES for RESTORING PREVIOUS CONFIGS\\n\\
-    █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█\\n\\n\\
-    The 'UserConfigs' directory is for all your personal settings.\\n\\
-    Files in this directory will override the default configurations,\\n\\
-    so your customizations are not lost when you update.\\n\\
-" >&2
-
-    if version_gte "$CURRENT_VERSION" "$TARGET_VERSION"; then
-      read -r -p "${CAT:-[ACTION]} Do you want to restore your previous UserConfigs directory? (Y/n): " restore_userconfigs_dir
-      if [[ "$restore_userconfigs_dir" != [Nn]* ]]; then
-        echo "${NOTE:-[NOTE]} Restoring UserConfigs directory..." 2>&1 | tee -a "$log"
-        rsync -a "$BACKUP_DIR_PATH/" "$DIRPATH/UserConfigs/" 2>&1 | tee -a "$log"
-        echo "${OK:-[OK]} - UserConfigs directory restored." 2>&1 | tee -a "$log"
-      else
-        echo "${NOTE:-[NOTE]} - Skipped restoring UserConfigs." 2>&1 | tee -a "$log"
-      fi
-    else
-      echo -e "${NOTE:-[NOTE]} Detected version ${YELLOW:-}v$CURRENT_VERSION${RESET:-} (older than v$TARGET_VERSION). Using legacy restoration mode." 2>&1 | tee -a "$log"
-
-      local FILES_TO_RESTORE=(
-        "01-UserDefaults.conf"
-        "ENVariables.conf"
-        "LaptopDisplay.conf"
-        "Laptops.conf"
-        "Startup_Apps.conf"
-        "UserDecorations.conf"
-        "UserAnimations.conf"
-        "UserKeybinds.conf"
-        "UserSettings.conf"
-        "WindowRules.conf"
-      )
-
-      for FILE_NAME in "${FILES_TO_RESTORE[@]}"; do
-        local BACKUP_FILE="$BACKUP_DIR_PATH/$FILE_NAME"
-        if [ -f "$BACKUP_FILE" ]; then
-          if [ "$FILE_NAME" = "Startup_Apps.conf" ]; then
-            compose_overlay_from_backup "startup" "$DIRPATH/configs/Startup_Apps.conf" "$BACKUP_FILE" "$DIRPATH/UserConfigs/Startup_Apps.conf" "$DIRPATH/UserConfigs/Startup_Apps.disable"
-            echo "${OK:-[OK]} - Migrated overlay for ${YELLOW:-}$FILE_NAME${RESET:-}" 2>&1 | tee -a "$log"
-            continue
-          fi
-          if [ "$FILE_NAME" = "WindowRules.conf" ]; then
-            compose_overlay_from_backup "windowrules" "$DIRPATH/configs/WindowRules.conf" "$BACKUP_FILE" "$DIRPATH/UserConfigs/WindowRules.conf" "$DIRPATH/UserConfigs/WindowRules.disable"
-            echo "${OK:-[OK]} - Migrated overlay for ${YELLOW:-}$FILE_NAME${RESET:-}" 2>&1 | tee -a "$log"
-            continue
-          fi
-
-          printf "\n${INFO:-[INFO]} Found ${YELLOW:-}$FILE_NAME${RESET:-} in hypr backup...\n"
-          read -r -p "${CAT:-[ACTION]} Do you want to restore ${YELLOW:-}$FILE_NAME${RESET:-} from backup? (Y/n): " file_restore
-
-          if [[ "$file_restore" != [Nn]* ]]; then
-            if cp "$BACKUP_FILE" "$DIRPATH/UserConfigs/$FILE_NAME"; then
-              echo "${OK:-[OK]} - $FILE_NAME restored!" 2>&1 | tee -a "$log"
-            else
-              echo "${ERROR:-[ERROR]} - Failed to restore $FILE_NAME!" 2>&1 | tee -a "$log"
-            fi
-          else
-            echo "${NOTE:-[NOTE]} - Skipped restoring $FILE_NAME." 2>&1 | tee -a "$log"
-          fi
-        fi
-      done
-    fi
-  fi
-
-  # Always run de-dupe based on the installed dotfiles version so that
-  # express mode and standard mode behave consistently. Prefer the
-  # pre-upgrade version (old_version) if provided so we still clean up
-  # legacy duplicates when upgrading to a newer release that no longer
-  # needs the fix.
-  local detected_version="$old_version"
-  if [ -z "$detected_version" ]; then
-    detected_version=$(get_installed_dotfiles_version)
-  fi
-  if [ -n "$detected_version" ]; then
-    cleanup_duplicate_userconfigs "$detected_version" "$log"
+  [[ -d "$backup/UserConfigs" && "$express_mode" -eq 0 ]] || return 0
+  if read -r -p "$CAT Restore the previous Lua UserConfigs directory? (Y/n): " answer &&
+      [[ "$answer" != [Nn]* ]]; then
+    cp -a -- "$backup/UserConfigs/." "$hypr_dir/UserConfigs/" 2>&1 | tee -a "$log"
+    printf '%s Restored UserConfigs from %s.\n' "$OK" "$backup" | tee -a "$log"
   fi
 }
 

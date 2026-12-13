@@ -2,18 +2,6 @@
 -- Always refer to Hyprland wiki
 -- https://wiki.hyprland.org/
 
-local configDir = os.getenv("HOME") .. "/.config/hypr"
-local configsDir = configDir .. "/configs"
-local userConfigs = configDir .. "/UserConfigs"
-
--- Initial boot script enable to apply initial wallpapers, theming, new settings etc.
--- suggest not to change this or delete this including deleting referrence file in ~/.config/hypr/.initial_startup_done
--- as long as the referrence file is present, this initial-boot.sh will not execute
-
---hl.on("hyprland.start", function()
-  --hl.exec_cmd(configsDir .. "/initial-boot.sh")
---end)
-
 -- ENV Variables (Default + User Overridden)
 require("configs.ENVariables")
 require("UserConfigs.ENVariables")

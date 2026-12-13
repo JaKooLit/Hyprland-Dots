@@ -6,105 +6,49 @@
 prompt_detect_layout() {
   if command -v localectl >/dev/null 2>&1; then
     local layout
-    layout=$(localectl status --no-pager | awk '/X11 Layout/ {print $3}')
-    [ -n "$layout" ] && { echo "$layout"; return; }
+    if layout=$(localectl status --no-pager 2>/dev/null | awk '/X11 Layout/ {print $3}') && [[ -n "$layout" ]]; then
+      printf '%s\n' "$layout"
+      return 0
+    fi
   fi
   if command -v setxkbmap >/dev/null 2>&1; then
     local layout
-    layout=$(setxkbmap -query | awk '/layout/ {print $2}')
-    [ -n "$layout" ] && { echo "$layout"; return; }
+    if layout=$(setxkbmap -query 2>/dev/null | awk '/layout/ {print $2}') && [[ -n "$layout" ]]; then
+      printf '%s\n' "$layout"
+      return 0
+    fi
   fi
   echo "(unset)"
 }
 
-# Confirm or set keyboard layout; writes to SystemSettings.conf.
+# Select an XKB layout list that can be stored in a Lua string.
 prompt_keyboard_layout() {
   local layout="$1"
   local log="$2"
+  local answer
+  local layout_pattern='^[A-Za-z0-9_+-]+(,[A-Za-z0-9_+-]+)*$'
 
-  if [ "$layout" = "(unset)" ]; then
+  if [[ "$layout" =~ $layout_pattern ]]; then
     while true; do
-      printf "\n%.0s" {1..1}
-      print_color $WARNING "\n    █▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█
-            STOP AND READ
-    █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█
-
-    !!! IMPORTANT WARNING !!!
-
-The Default Keyboard Layout could not be detected
-You need to set it Manually
-
-    !!! WARNING !!!
-
-Setting a wrong Keyboard Layout will cause Hyprland to crash
-If you are not sure, just type ${YELLOW}us${RESET}
-${SKYBLUE}You can change later in ~/.config/hypr/UserConfigs/UserSettings.conf${RESET}
-
-${MAGENTA} NOTE:${RESET}
-•  You can also set more than 2 keyboard layouts
-•  For example: ${YELLOW}us, kr, gb, ru${RESET}
-"
-      printf "\n%.0s" {1..1}
-
-      echo -n "${CAT} - Please enter the correct keyboard layout: "
-      read new_layout
-
-      if [ -n "$new_layout" ]; then
-        layout="$new_layout"
-        break
-      else
-        echo "${CAT} Please enter a keyboard layout."
-      fi
+      read -r -p "$CAT Use the detected keyboard layout $layout? (y/n): " answer || return 1
+      case "$answer" in
+        [Yy]) break ;;
+        [Nn]) layout=""; break ;;
+        *) printf '%s Enter y or n.\n' "$WARN" ;;
+      esac
     done
   fi
 
-  printf "${NOTE} Detecting keyboard layout to prepare proper Hyprland Settings\n"
-  while true; do
-    printf "${INFO} Current keyboard layout is ${MAGENTA}$layout${RESET}\n"
-    echo -n "${CAT} Is this correct? [y/n] "
-    read keyboard_layout
-    case $keyboard_layout in
-      [yY])
-        awk -v layout="$layout" '/kb_layout/ {$0 = "  kb_layout = " layout} 1' config/hypr/configs/SystemSettings.conf >temp.conf
-        mv temp.conf config/hypr/configs/SystemSettings.conf
-        echo "${NOTE} kb_layout ${MAGENTA}$layout${RESET} configured in settings." 2>&1 | tee -a "$log"
-        break
-        ;;
-      [nN])
-        printf "\n%.0s" {1..2}
-        print_color $WARNING "
-    █▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█
-            STOP AND READ
-    █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█
-
-    !!! IMPORTANT WARNING !!!
-
-The Default Keyboard Layout could not be detected
-You need to set it Manually
-
-    !!! WARNING !!!
-
-Setting a wrong Keyboard Layout will cause Hyprland to crash
-If you are not sure, just type ${YELLOW}us${RESET}
-${SKYBLUE}You can change later in ~/.config/hypr/UserConfigs/UserSettings.conf${RESET}
-
-${MAGENTA} NOTE:${RESET}
-•  You can also set more than 2 keyboard layouts
-•  For example: ${YELLOW}us, kr, gb, ru${RESET}
-"
-        printf "\n%.0s" {1..1}
-        echo -n "${CAT} - Please enter the correct keyboard layout: "
-        read new_layout
-        awk -v new_layout="$new_layout" '/kb_layout/ {$0 = "  kb_layout = " new_layout} 1' config/hypr/configs/SystemSettings.conf >temp.conf
-        mv temp.conf config/hypr/configs/SystemSettings.conf
-        echo "${OK} kb_layout $new_layout configured in settings." 2>&1 | tee -a "$log"
-        break
-        ;;
-      *)
-        echo "${ERROR} Please enter either 'y' or 'n'."
-        ;;
-    esac
+  while [[ ! "$layout" =~ $layout_pattern ]]; do
+    read -r -p "$CAT Enter an XKB keyboard layout (for example cz or cz,us): " layout || return 1
+    layout=${layout//[[:space:]]/}
+    if [[ ! "$layout" =~ $layout_pattern ]]; then
+      printf '%s Enter one or more comma-separated XKB layout names.\n' "$WARN"
+    fi
   done
+
+  INSTALL_LAYOUT="$layout"
+  printf '%s Selected keyboard layout %s.\n' "$NOTE" "$INSTALL_LAYOUT" | tee -a "$log"
 }
 
 # Prompt for resolution choice; echoes "< 1440p" or "≥ 1440p".
@@ -224,7 +168,7 @@ prompt_express_upgrade() {
       echo "${NOTE} Express mode requires installed dotfiles v${MIN_EXPRESS_VERSION} or newer. Continuing with standard upgrade prompts." 2>&1 | tee -a "$log"
     else
       while true; do
-        echo "${NOTE} Express mode skips config restore prompts, SDDM/background questions, and trims old backups."
+        echo "${NOTE} Express mode skips optional restore and wallpaper prompts."
         if ! read -r -p "${CAT} Do you want to continue with EXPRESS upgrade mode? (y/N): " express_choice </dev/tty; then
           echo "${ERROR} Unable to read input for express choice; defaulting to standard prompts." 2>&1 | tee -a "$log"
           break

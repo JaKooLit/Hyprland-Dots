@@ -166,6 +166,32 @@ chmod +x upgrade.sh
   - We are now using a PPA to get more current versions of Hyprland.
   - So the current version of these Dotfiles are compatible if you updated to the PPA based configuration.
 
+#### JohnnyEn Lua profile
+
+Run `./copy.sh` from this checkout when installing the dotfiles separately. Use a Hyprland
+build with Lua configuration support. The installer writes the selected keyboard layout and editor to `~/.config/hypr/configs/InstallSettings.lua`.
+Put your own settings in `~/.config/hypr/UserConfigs/` so they take precedence over the
+installer defaults. On a VM or an NVIDIA-only machine the installer enables a software
+cursor. Hybrid graphics retain the usual cursor and GPU defaults.
+
+A fresh copy uses `[TOP] Everforest-custom` and `[Transparent] Crystal Clear.css` for
+Waybar. When replacing the Waybar files, the installer preserves a valid active profile
+and stylesheet. The first Hyprland session applies the installed wallpaper and dark
+GTK preferences. It applies the Flat-Remix themes when present and records success in
+`~/.config/hypr/.initial_startup_done`.
+
+If your previous setup used Hyprlang, open the dated `~/.config/hypr-backup-*` directory
+reported by the installer. Transfer keyboard and other input settings into
+`UserConfigs/UserSettings.lua`, bindings into `UserConfigs/UserKeybinds.lua`, and startup
+commands and rules into `UserConfigs/Startup_Apps.lua` and `UserConfigs/WindowRules.lua`.
+Translate monitor and workspace settings into Lua using `configs/Monitors.lua` and
+`workspaces.lua` as examples. The bundled `monitor-configs/profiles/` files are legacy
+reference profiles. Standard upgrades can restore `UserConfigs` from an existing Lua setup.
+
+The Rofi wallpaper link uses the bundled Hyprland wallpaper. Use the wallpaper selector
+to replace it with a personal image. To use the optional Micro Fountain plugin, install
+the plugin locally and link its directory into `~/.config/micro/plug/fountain`.
+
 #### ⚠️⚠️⚠️ ATTENTION - BACKUPS CREATED by SCRIPT
 
 > [!CAUTION]

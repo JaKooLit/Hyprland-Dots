@@ -3,7 +3,7 @@
 
 # Create a unique backup directory name with month, day, hours, and minutes.
 get_backup_dirname() {
-  echo "back-up_$(date +"%m%d_%H%M")"
+  printf '%s\n' "${COPY_BACKUP_SUFFIX:-back-up_$(date +%m%d_%H%M)}"
 }
 
 # Move a directory to a timestamped backup alongside the original.

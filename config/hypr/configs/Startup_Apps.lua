@@ -1,20 +1,21 @@
 local configDir = os.getenv("HOME") .. "/.config/hypr"
-local configs = configDir .. "/configs"
 local scriptsDir = configDir .. "/scripts"
-local userScripts = configDir .. "/UserScripts"
+local installSettings = require("configs.InstallSettings")
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd("hyprpm reload -n")
 	hl.exec_cmd("awww-daemon --format xrgb")
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
 	hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-	hl.exec_cmd(scriptsDir .. "/Polkit.sh")
+	local polkit = installSettings.nixos and "Polkit-NixOS.sh" or "Polkit.sh"
+	hl.exec_cmd('"$HOME/.config/hypr/scripts/' .. polkit .. '"')
+	hl.exec_cmd('"$HOME/.config/hypr/initial-boot.sh"')
 	hl.exec_cmd("hyprctl setcursor 'BreezeX-Light' '30'")
 	hl.exec_cmd("nm-applet --indicator")
 	hl.exec_cmd("nm-tray")
 	hl.exec_cmd("waybar")
 	hl.exec_cmd("swaync")
-	hl.exec_cmd("qs -c overview")
+	hl.exec_cmd("if command -v qs >/dev/null 2>&1; then exec qs -c overview; elif command -v ags >/dev/null 2>&1; then exec ags; fi")
 	hl.exec_cmd("hypridle")
 	hl.exec_cmd(scriptsDir .. "/Hyprsunset.sh init")
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
@@ -23,7 +24,8 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("xdg-desktop-portal-hyprland")
 	hl.exec_cmd(scriptsDir .. "/PortalHyprland.sh")
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-	hl.exec_cmd("blueman-applet")
+	hl.exec_cmd("command -v blueman-applet >/dev/null 2>&1 && exec blueman-applet")
+	hl.exec_cmd("command -v rog-control-center >/dev/null 2>&1 && exec rog-control-center")
 	hl.exec_cmd(scriptsDir .. "/KeybindsLayoutInit.sh")
 	hl.exec_cmd("protonvpn-app")
 	-- hl.exec_cmd("hyprctl setcursor BreezeX-Light 30")

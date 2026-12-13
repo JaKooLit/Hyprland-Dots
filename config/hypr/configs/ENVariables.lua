@@ -1,7 +1,12 @@
 -- /* ---- 💫 https://github.com/JaKooLit 💫 ---- */
 -- Environment variables. See https://wiki.hyprland.org/Configuring/Environment-variables/
 
--- Set your defaults editor through ENV in ~/.config/hypr/UserConfigs/01-UserDefaults.conf
+-- Set your default editor in ~/.config/hypr/UserConfigs/01-UserDefaults.lua
+
+local installSettings = require("configs.InstallSettings")
+if installSettings.editor and installSettings.editor ~= "" then
+    hl.env("EDITOR", installSettings.editor)
+end
 
 -- environment-variables
 -- Current Version of JakooLit Dotfiles:
@@ -57,7 +62,7 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto") -- auto selects Wayland if possible, X11 otherwise
 
 --- NVIDIA ---
--- This is from Hyprland Wiki. Below will be activated nvidia gpu detected
+-- Enable vendor-specific variables manually if your setup requires them.
 -- See hyprland wiki https://wiki.hyprland.org/Nvidia/#environment-variables
 
 -- Commented due the issues with the docking station connection

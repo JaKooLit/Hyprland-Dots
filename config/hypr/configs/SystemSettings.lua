@@ -6,7 +6,7 @@
 -- refer to Hyprland wiki for more info https://wiki.hyprland.org/Configuring/Variables/
 -- NOTE: some settings are in ~/.config/hypr/UserConfigs/UserDecorAnimations.conf
 
-local scriptsDir = os.getenv("HOME") .. "/.config/hypr/scripts"
+local installSettings = require("configs.InstallSettings")
 
 hl.config({
 	dwindle = {
@@ -28,7 +28,7 @@ hl.config({
 	},
 
 	input = {
-		kb_layout = "cz",
+		kb_layout = installSettings.keyboard_layout or "cz",
 		kb_variant = "",
 		kb_model = "",
 		kb_options = "",
@@ -118,7 +118,7 @@ hl.config({
 
 	cursor = {
 		sync_gsettings_theme = true,
-		no_hardware_cursors = false, -- explicitly disable hardware cursors, default value has been true
+		no_hardware_cursors = installSettings.software_cursor or false,
 		enable_hyprcursor = false, -- disabled hyprcursor, maybe it's better since I dont use hyprcursor theme
 		warp_on_change_workspace = 2,
 		no_warps = false,

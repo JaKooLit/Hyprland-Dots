@@ -41,3 +41,6 @@ htmlcov/
 .vscode/
 *.swp
 *.swo
+
+# Local dotfiles deployment logs
+/Copy-Logs/
