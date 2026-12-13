@@ -88,7 +88,7 @@ elif [ "$distro_name" = "Ubuntu" ]; then
 elif command -v pacman &> /dev/null; then
     PACKAGE_MANAGER="pacman"
     INSTALL_CMD="sudo pacman -S --noconfirm"
-    GIT_INSTALL_CMD="sudo pacman -S git --noconfirm"
+    GIT_INSTALL_CMD="sudo pacman -Syu --needed git"
     Distro="Arch-Hyprland"
     Github_URL="https://github.com/JaKooLit/$Distro.git"
     Distro_DIR="$HOME/$Distro"

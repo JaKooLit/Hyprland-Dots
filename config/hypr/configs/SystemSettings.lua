@@ -133,14 +133,14 @@ hl.gesture({
 	fingers = 3,
 	direction = "right",
 	action = function()
-		hl.exec_cmd("wlrctl pointer click back")
+		hl.exec_cmd("command -v wlrctl >/dev/null 2>&1 && exec wlrctl pointer click back")
 	end,
 })
 hl.gesture({
 	fingers = 3,
 	direction = "left",
 	action = function()
-		hl.exec_cmd("wlrctl pointer click forward")
+		hl.exec_cmd("command -v wlrctl >/dev/null 2>&1 && exec wlrctl pointer click forward")
 	end,
 })
 -- hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })

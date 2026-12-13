@@ -174,6 +174,12 @@ Put your own settings in `~/.config/hypr/UserConfigs/` so they take precedence o
 installer defaults. On a VM or an NVIDIA-only machine the installer enables a software
 cursor. Hybrid graphics retain the usual cursor and GPU defaults.
 
+The Arch installer includes the portal backends with this profile. Hyprland registers
+its session environment for D-Bus activation. QuickShell is selectable in the
+installer. The session starts `nm-tray` when installed and uses `nm-applet`
+otherwise. Proton VPN and the KDE Connect indicator start when their packages are
+available. Install `wlrctl` if you use the three-finger pointer gestures.
+
 A fresh copy uses `[TOP] Everforest-custom` and `[Transparent] Crystal Clear.css` for
 Waybar. When replacing the Waybar files, the installer preserves a valid active profile
 and stylesheet. The first Hyprland session applies the installed wallpaper and dark
