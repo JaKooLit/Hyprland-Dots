@@ -3,9 +3,11 @@
 # show_copy_menu
 # Arguments:
 #   $1 - express_supported flag (1 if available, 0 otherwise)
-# Sets global COPY_MENU_CHOICE to one of: install, upgrade, express, quit
+#   $2 - allow_repo_update flag (defaults to 1)
+# Sets global COPY_MENU_CHOICE to one of: install, upgrade, express, update, quit
 show_copy_menu() {
   local express_supported="${1:-0}"
+  local allow_repo_update="${2:-1}"
   local menu_title="      KooL's Hyprland Dotfiles      "
   local prompt="Select what you would like to do:"
 
@@ -22,7 +24,16 @@ show_copy_menu() {
   local quit_desc="Exit without changes"
 
   local choice=""
+  local quit_number=4
+  local menu_options=("$install_tag" "$install_desc" "$upgrade_tag" "$upgrade_desc" "$express_tag" "$express_desc")
+  if [ "$allow_repo_update" -eq 1 ]; then
+    quit_number=5
+    menu_options+=("$update_tag" "$update_desc")
+  fi
+  menu_options+=("$quit_tag" "$quit_desc")
+
   run_basic_menu() {
+    local text_choice
     while true; do
       printf "\n%s\n" "$menu_title"
       printf "%s\n" "$prompt"
@@ -33,10 +44,15 @@ show_copy_menu() {
       else
         printf "  3) Express - %s (disabled)\n" "$express_desc"
       fi
-      printf "  4) Update  - %s\n" "$update_desc"
-      printf "  5) Quit    - %s\n" "$quit_desc"
-      printf "Enter choice [1-5]: "
-      read -r text_choice
+      if [ "$allow_repo_update" -eq 1 ]; then
+        printf "  4) Update  - %s\n" "$update_desc"
+      fi
+      printf "  %s) Quit    - %s\n" "$quit_number" "$quit_desc"
+      printf "Enter choice [1-%s]: " "$quit_number"
+      if ! read -r text_choice || [ "$text_choice" = "$quit_number" ]; then
+        choice="$quit_tag"
+        break
+      fi
       case "$text_choice" in
       1) choice="$install_tag"; break ;;
       2) choice="$upgrade_tag"; break ;;
@@ -49,8 +65,7 @@ show_copy_menu() {
         fi
         ;;
       4) choice="$update_tag"; break ;;
-      5) choice="$quit_tag"; break ;;
-      *) echo "Invalid selection. Please choose 1-5." ;;
+      *) printf 'Invalid selection. Please choose 1-%s.\n' "$quit_number" ;;
       esac
     done
   }
@@ -64,11 +79,7 @@ show_copy_menu() {
   # Fallback to whiptail if present
   if command -v whiptail >/dev/null 2>&1; then
     if ! choice=$(whiptail --title "$menu_title" --menu "$prompt" 17 60 8 \
-      "$install_tag" "$install_desc" \
-      "$upgrade_tag" "$upgrade_desc" \
-      "$express_tag" "$express_desc" \
-      "$update_tag" "$update_desc" \
-      "$quit_tag" "$quit_desc" 3>&1 1>&2 2>&3); then
+      "${menu_options[@]}" 3>&1 1>&2 2>&3); then
       COPY_MENU_CHOICE="quit"
       return 1
     fi

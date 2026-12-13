@@ -29,6 +29,8 @@
 #     consolidation or tests.
 #   - Consider modularizing remaining app-specific tweaks/prompts.
 
+set -o pipefail
+
 clear
 wallpaper=$HOME/.config/hypr/wallpaper_effects/.wallpaper_current
 waybar_style="$HOME/.config/waybar/style/[Extra] Neon Circuit.css"
@@ -52,6 +54,7 @@ SKY_BLUE="$(tput setaf 6)"
 RESET="$(tput sgr0)"
 MIN_EXPRESS_VERSION="2.3.18"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR" || exit 1
 MENU_HELPER="$SCRIPT_DIR/scripts/copy_menu.sh"
 BACKUP_HELPER="$SCRIPT_DIR/scripts/lib_backup.sh"
 DETECT_HELPER="$SCRIPT_DIR/scripts/lib_detect.sh"
@@ -131,11 +134,12 @@ express_supported() {
 }
 print_usage() {
   cat <<'EOF'
-Usage: copy.sh [--upgrade] [--express-upgrade] [--help]
+Usage: copy.sh [--upgrade] [--express-upgrade] [--no-repo-update] [--help]
 
 Options:
   --upgrade           Run the script in upgrade mode (can still prompt for express).
   --express-upgrade   Upgrade with express behavior (no restore prompts, trims backups).
+  --no-repo-update    Hide the repository update option when using a fixed source.
   -h, --help          Show this help message and exit.
 EOF
 }
@@ -143,6 +147,7 @@ EOF
 UPGRADE_MODE=0
 EXPRESS_MODE=0
 RUN_MODE=""
+ALLOW_REPO_UPDATE=1
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -154,6 +159,9 @@ while [[ $# -gt 0 ]]; do
     UPGRADE_MODE=1
     EXPRESS_MODE=1
     RUN_MODE="express"
+    ;;
+  --no-repo-update)
+    ALLOW_REPO_UPDATE=0
     ;;
   -h | --help)
     print_usage
@@ -181,7 +189,7 @@ fi
 if [ -z "$RUN_MODE" ]; then
   if declare -f show_copy_menu >/dev/null 2>&1; then
     while [ -z "$RUN_MODE" ]; do
-      show_copy_menu "$EXPRESS_SUPPORTED"
+      show_copy_menu "$EXPRESS_SUPPORTED" "$ALLOW_REPO_UPDATE"
       choice_lower=$(echo "$COPY_MENU_CHOICE" | tr '[:upper:]' '[:lower:]')
       case "$choice_lower" in
       install)
@@ -210,6 +218,9 @@ if [ -z "$RUN_MODE" ]; then
         ;;
       quit)
         echo "${NOTE} Exiting per user selection."
+        if [ "$ALLOW_REPO_UPDATE" -eq 0 ]; then
+          exit 1
+        fi
         exit 0
         ;;
       *)
@@ -275,16 +286,17 @@ echo "${WARNING}A T T E N T I O N !${RESET}"
 echo "${MAGENTA}Kindly visit KooL Hyprland Own Wiki for changelogs${RESET}"
 printf "\n%.0s" {1..1}
 
-# Create Directory for Copy Logs
-if [ ! -d Copy-Logs ]; then
-  mkdir Copy-Logs
+# The Arch installer supplies a log outside its temporary source directory.
+LOG="${HYPRLAND_DOTS_LOG:-Copy-Logs/install-$(date +%d-%H%M%S)_dotfiles.log}"
+if ! mkdir -p -- "$(dirname -- "$LOG")" || ! touch -- "$LOG"; then
+  printf '%s Cannot open dotfiles log %s\n' "$ERROR" "$LOG" >&2
+  exit 1
 fi
 
-# Set the name of the log file to include the current date and time
-LOG="Copy-Logs/install-$(date +%d-%H%M%S)_dotfiles.log"
-
 # update home directories
-xdg-user-dirs-update 2>&1 | tee -a "$LOG" || true
+if ! xdg-user-dirs-update 2>&1 | tee -a "$LOG"; then
+  echo "${WARN} Could not update XDG user directories." | tee -a "$LOG"
+fi
 echo "${INFO} Selected workflow: ${RUN_MODE}" 2>&1 | tee -a "$LOG"
 if [ "$UPGRADE_MODE" -eq 1 ]; then
   echo "${INFO} Upgrade mode enabled." 2>&1 | tee -a "$LOG"
@@ -359,13 +371,10 @@ printf "\n%.0s" {1..1}
 printf "\n%.0s" {1..1}
 prompt_express_upgrade "$EXPRESS_SUPPORTED" "$LOG"
 
-set -e
+set -eE
+trap 'status=$?; printf "%s Dotfiles step failed at %s:%s (exit %s). See %s\n" "$ERROR" "${BASH_SOURCE[0]}" "$LINENO" "$status" "$LOG" | tee -a "$LOG" >&2' ERR
 
-# Check if the ~/.config/ directory exists
-if [ ! -d "$HOME/.config" ]; then
-  echo "${ERROR} - $HOME/.config directory does not exist. Creating it now."
-  mkdir -p "$HOME/.config" && echo "Directory created successfully." || echo "Failed to create directory."
-fi
+mkdir -p -- "$HOME/.config" 2>&1 | tee -a "$LOG"
 
 printf "${INFO} - copying dotfiles ${SKY_BLUE}first${RESET} part\n"
 copy_phase1 "$LOG"
@@ -502,7 +511,7 @@ if [ ! -d "$rofi_DIR" ]; then
   mkdir -p "$rofi_DIR"
 fi
 if [ -d "$HOME/.config/rofi/themes" ]; then
-  if [ -z "$(ls -A $HOME/.config/rofi/themes)" ]; then
+  if [ -z "$(ls -A "$HOME/.config/rofi/themes")" ]; then
     echo '/* Dummy Rofi theme */' >"$HOME/.config/rofi/themes/dummy.rasi"
   fi
   ln -snf "$HOME/.config/rofi/themes/"* "$HOME/.local/share/rofi/themes/"
@@ -520,7 +529,7 @@ mkdir -p "$PICTURES_DIR/wallpapers"
 if cp -r wallpapers "$PICTURES_DIR/"; then
   echo "${OK} Some ${MAGENTA}wallpapers${RESET} copied successfully!" | tee -a "$LOG"
 else
-  echo "${ERROR} Failed to copy some ${YELLOW}wallpapers${RESET}" | tee -a "$LOG"
+  echo "${WARN} Could not copy bundled wallpapers to $PICTURES_DIR/wallpapers." | tee -a "$LOG"
 fi
 
 # Set some files as executable
@@ -567,9 +576,11 @@ elif [ -d "$sddm_simple_sddm_2" ]; then
 
     case $SDDM_WALL in
     [Yy])
-      # Copy the wallpaper, ignore errors if the file exists or fails
-      sudo -n cp -r "config/hypr/wallpaper_effects/.wallpaper_current" "/usr/share/sddm/themes/simple_sddm_2/Backgrounds/default" || true
-      echo "${NOTE} Current wallpaper applied as default SDDM background" 2>&1 | tee -a "$LOG"
+      if sudo -n cp -r "config/hypr/wallpaper_effects/.wallpaper_current" "$sddm_simple_sddm_2/Backgrounds/default" 2>&1 | tee -a "$LOG"; then
+        echo "${NOTE} Current wallpaper applied as default SDDM background" | tee -a "$LOG"
+      else
+        echo "${WARN} Could not apply the SDDM background." | tee -a "$LOG"
+      fi
       break
       ;;
     [Nn])
@@ -610,13 +621,13 @@ else
         if cp -R Wallpaper-Bank/wallpapers/* "$PICTURES_DIR/wallpapers/" >>"$LOG" 2>&1; then
           echo "${OK} Wallpapers copied successfully." 2>&1 | tee -a "$LOG"
           rm -rf Wallpaper-Bank 2>&1 # Remove cloned repository after copying wallpapers
-          break
         else
-          echo "${ERROR} Copying wallpapers failed" 2>&1 | tee -a "$LOG"
+          echo "${WARN} Could not copy additional wallpapers to $PICTURES_DIR/wallpapers." | tee -a "$LOG"
         fi
       else
-        echo "${ERROR} Downloading additional wallpapers failed" 2>&1 | tee -a "$LOG"
+        echo "${WARN} Could not download additional wallpapers from Wallpaper-Bank." | tee -a "$LOG"
       fi
+      break
       ;;
     [Nn])
       echo "${NOTE} You chose not to download additional wallpapers." 2>&1 | tee -a "$LOG"
@@ -629,13 +640,6 @@ else
   done
 fi
 
-# Execute the cleanup function
-if [ "$EXPRESS_MODE" -eq 1 ]; then
-  cleanup_backups auto "$LOG"
-else
-  cleanup_backups prompt "$LOG"
-fi
-
 # Check if ~/.config/waybar/style.css does not exist or is a symlink
 if [ ! -e "$HOME/.config/waybar/style.css" ] || [ -L "$HOME/.config/waybar/style.css" ]; then
   ln -sf "$waybar_style" "$HOME/.config/waybar/style.css" 2>&1 | tee -a "$LOG"
@@ -644,7 +648,18 @@ fi
 printf "\n%.0s" {1..1}
 
 # initialize wallust to avoid config error on hyprland
-wallust run -s $wallpaper 2>&1 | tee -a "$LOG"
+wallust run -s "$wallpaper" 2>&1 | tee -a "$LOG" || {
+  status=$?
+  printf '%s Could not initialize wallust (exit %s). See %s\n' "$ERROR" "$status" "$LOG" | tee -a "$LOG" >&2
+  exit "$status"
+}
+
+# Execute the cleanup function
+if [ "$EXPRESS_MODE" -eq 1 ]; then
+  cleanup_backups auto "$LOG"
+else
+  cleanup_backups prompt "$LOG"
+fi
 
 printf "\n%.0s" {1..2}
 printf "${OK} GREAT! KooL's Hyprland-Dots is now Loaded & Ready !!! "
